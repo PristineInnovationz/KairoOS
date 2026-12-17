@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#060b16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-512.png" />
+  <title>Kairo — Every breakthrough, guided.</title>
+  <style>
+    :root {
+      --bg: #060b16;
+      --surface: #0d1526;
+      --surface-2: #131f38;
+      --border: rgba(212, 175, 55, 0.22);
+      --border-soft: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --gold: #d4af37;
+      --gold-bright: #f3d06b;
+      --cyan: #38bdf8;
+      --green: #22c55e;
+      --red: #f87171;
+      --radius: 16px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--text);
+      font-family: var(--font); min-height: 100vh; line-height: 1.5;
+    }
+    body.kid-mode { font-size: 17px; }
+    body.kid-mode .studio-only { display: none !important; }
+    body.kid-mode button, body.kid-mode .pill { min-height: 48px; font-size: 1rem; }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 16px; background: rgba(6, 11, 22, 0.92); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-title { font-weight: 800; font-size: 1.15rem; letter-spacing: 0.4px; color: var(--gold-bright); }
+    .brand-sub { font-size: 0.72rem; color: var(--muted); display: block; margin-top: -2px; }
+    .top-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px;
+      border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+      background: var(--surface-2); border: 1px solid var(--border-soft); color: var(--text);
+      cursor: pointer; transition: 0.15s ease;
+    }
+    .badge:hover { border-color: var(--gold); }
+    .badge.honor { border-color: var(--gold); color: var(--gold-bright); background: rgba(212,175,55,0.12); }
+    .badge.god { border-color: var(--cyan); color: #7dd3fc; background: rgba(56,189,248,0.12); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.warn { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
+
+    /* Desktop Top Tabs + Mobile Bottom Dock */
+    .desktop-nav {
+      display: none; justify-content: center; gap: 8px; padding: 10px 16px;
+      background: var(--surface); border-bottom: 1px solid var(--border-soft);
+    }
+    .mobile-dock {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      background: rgba(13, 21, 38, 0.96); backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border); padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    }
+    .nav-btn {
+      background: transparent; border: none; color: var(--muted); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      padding: 6px 4px; border-radius: 12px; font-size: 0.72rem; font-weight: 600;
+    }
+    .nav-btn .ico { font-size: 1.2rem; }
+    .nav-btn.active { color: var(--gold-bright); background: rgba(212,175,55,0.12); }
+
+    @media (min-width: 820px) {
+      .desktop-nav { display: flex; }
+      .desktop-nav .nav-btn { flex-direction: row; gap: 8px; padding: 9px 18px; font-size: 0.9rem; }
+      .mobile-dock { display: none; }
+    }
+
+    /* Layout */
+    main { max-width: 980px; margin: 0 auto; padding: 16px 16px 96px; }
+    .tab { display: none; animation: fadeIn 0.2s ease; }
+    .tab.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Cards & Controls */
+    .card {
+      background: var(--surface); border: 1px solid var(--border-soft);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+    }
+    .card.gold { border-color: var(--border); }
+    .card-title { font-size: 1rem; font-weight: 700; margin: 0 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+
+    /* Omni Mode Pills */
+    .omni-bar {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .omni-bar::-webkit-scrollbar { display: none; }
+    .pill {
+      flex: 0 0 auto; padding: 8px 13px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border-soft);
+      color: var(--text); font-size: 0.82rem; font-weight: 600; cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .pill:hover { border-color: var(--gold); }
+    .pill.active {
+      background: linear-gradient(135deg, rgba(212,175,55,0.25), rgba(243,208,107,0.12));
+      border-color: var(--gold-bright); color: var(--gold-bright);
+    }
+
+    /* Inputs & Buttons */
+    textarea, input[type="text"], input[type="password"], input[type="date"], select {
+      width: 100%; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border-soft); border-radius: 12px;
+      padding: 11px 13px; font-family: inherit; font-size: 0.95rem; outline: none;
+    }
+    textarea:focus, input:focus, select:focus { border-color: var(--gold); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 680px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 10px 16px; border-radius: 12px; border: 1px solid var(--border-soft);
+      background: var(--surface-2); color: var(--text); font-weight: 700;
+      font-size: 0.88rem; cursor: pointer; transition: 0.15s ease;
+    }
+    .btn:hover { border-color: var(--gold); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--gold), var(--gold-bright));
+      color: #060b16; border: none;
+    }
+    .btn.cyan { background: rgba(56,189,248,0.16); border-color: var(--cyan); color: #bae6fd; }
+    .btn.danger { background: rgba(248,113,113,0.14); border-color: var(--red); color: #fecaca; }
+
+    /* Snap Preview */
+    .snap-preview {
+      display: none; margin-top: 10px; position: relative;
+      border-radius: 12px; overflow: hidden; border: 1px solid var(--border);
+    }
+    .snap-preview img { width: 100%; max-height: 260px; object-fit: contain; background: #000; display: block; }
+    .snap-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 12px; background: var(--surface-2); font-size: 0.78rem; color: var(--gold-bright);
+    }
+
+    /* Output & Steps */
+    .output-box {
+      background: #091020; border: 1px solid var(--border-soft); border-radius: 14px;
+      padding: 16px; margin-top: 12px; white-space: pre-wrap; word-break: break-word;
+    }
+    .step-card {
+      background: var(--surface-2); border-left: 3px solid var(--gold);
+      border-radius: 10px; padding: 12px 14px; margin-bottom: 10px;
+    }
+    .error-card {
+      background: rgba(248,113,113,0.1); border: 1px solid var(--red);
+      border-radius: 12px; padding: 14px; margin-top: 12px; color: #fecaca;
+    }
+
+    /* Flashcards */
+    .flashcard {
+      min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 22px; border-radius: 16px; cursor: pointer;
+      background: linear-gradient(145deg, var(--surface-2), #0a1224);
+      border: 1px solid var(--border); user-select: none;
+    }
+    .flashcard-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; color: var(--gold-bright); margin-bottom: 10px; }
+    .flashcard-text { font-size: 1.15rem; font-weight: 700; }
+
+    /* Profile Chips */
+    .profile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    .profile-card {
+      padding: 14px; border-radius: 14px; background: var(--surface-2);
+      border: 2px solid transparent; cursor: pointer; text-align: center;
+    }
+    .profile-card.active { border-color: var(--gold-bright); background: rgba(212,175,55,0.12); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 80;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 440px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 18px; padding: 20px;
+    }
+
+    /* Kid Voice Banner */
+    .kid-voice-btn {
+      display: none; width: 100%; padding: 16px; margin-bottom: 12px;
+      border-radius: 16px; border: 2px solid var(--gold-bright);
+      background: linear-gradient(135deg, rgba(212,175,55,0.22), rgba(56,189,248,0.16));
+      color: var(--text); font-size: 1.1rem; font-weight: 800; cursor: pointer;
+    }
+    body.kid-mode .kid-voice-btn { display: flex; align-items: center; justify-content: center; gap: 10px; }
+
+    .tag-chip {
+      display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.75rem;
+      background: rgba(212,175,55,0.14); color: var(--gold-bright); margin: 2px 4px 2px 0;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <rect x="2" y="2" width="60" height="60" rx="14" fill="#0d1526" stroke="#d4af37" stroke-width="2"/>
+        <rect x="17" y="15" width="8" height="34" rx="2" fill="#d4af37"/>
+        <polygon points="27,31 41,15 49,15 33,33" fill="#f3d06b"/>
+        <polygon points="28,30 34,28 49,49 41,49" fill="#d4af37"/>
+        <polygon points="47,9 48.5,12.5 52,14 48.5,15.5 47,19 45.5,15.5 42,14 45.5,12.5" fill="#f3d06b"/>
+      </svg>
+      <div>
+        <div class="brand-title">KAIRO <span style="font-size:0.7rem;opacity:.8;">v2.0</span></div>
+        <span class="brand-sub" id="activeProfileLabel">Alex • Grade 10</span>
+      </div>
+    </div>
+    <div class="top-controls">
+      <button class="badge honor" id="modeToggleBtn" onclick="handleModeToggle()">🛡️ Honor</button>
+      <button class="badge" id="apiStatusBadge" onclick="switchTab('hub')"><span class="dot" id="apiDot"></span><span id="apiText">Gemini Proxy</span></button>
+    </div>
+  </header>
+
+  <nav class="desktop-nav" aria-label="Primary">
+    <button class="nav-btn active" data-tab="solve" onclick="switchTab('solve')"><span class="ico">📷</span>Solve & Omni</button>
+    <button class="nav-btn" data-tab="learn" onclick="switchTab('learn')"><span class="ico">🎓</span>AI Teacher</button>
+    <button class="nav-btn" data-tab="study" onclick="switchTab('study')"><span class="ico">🃏</span>Study & Plan</button>
+    <button class="nav-btn studio-only" data-tab="write" onclick="switchTab('write')"><span class="ico">✍️</span>Write Studio</button>
+    <button class="nav-btn" data-tab="hub" onclick="switchTab('hub')"><span class="ico">👤</span>Hub & Parent</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: SOLVE & OMNI MODES -->
+    <section id="tab-solve" class="tab active">
+      <button class="kid-voice-btn" onclick="startVoiceInput('solveInput')">🎙️ Tap to Ask Kairo Out Loud</button>
+
+      <div class="omni-bar" id="omniBar">
+        <button class="pill active" data-omni="solve" onclick="setOmniMode('solve')">⚡ SOLVE</button>
+        <button class="pill" data-omni="check" onclick="setOmniMode('check')">✅ CHECK Work</button>
+        <button class="pill" data-omni="notes" onclick="setOmniMode('notes')">📝 NOTES</button>
+        <button class="pill" data-omni="plan" onclick="setOmniMode('plan')">📅 PLAN</button>
+        <button class="pill" data-omni="beyond" onclick="setOmniMode('beyond')">🌍 BEYOND</button>
+        <button class="pill studio-only" data-omni="human" onclick="setOmniMode('human')">✨ HUMAN Edit</button>
+      </div>
+
+      <div class="card gold">
+        <div class="card-title">
+          <span id="omniTitle">⚡ Snap & Solve (Math Self-Check On)</span>
+          <span class="muted" id="xpBadge">0 XP</span>
+        </div>
+        <p class="muted" id="omniDesc" style="margin-top:0;">Snap a photo of homework or type any question from Kindergarten to Grad School.</p>
+
+        <textarea id="solveInput" rows="3" placeholder="Type a math problem, question, notes, or deadline..."></textarea>
+
+        <div class="row" style="margin-top:10px;">
+          <label class="btn" style="cursor:pointer;">
+            📷 Snap / Upload Photo
+            <input type="file" id="snapFileInput" accept="image/*" capture="environment" style="display:none;" onchange="handleImageUpload(event)" />
+          </label>
+          <button class="btn" onclick="startVoiceInput('solveInput')">🎙️ Voice</button>
+          <select id="tierSelect" class="studio-only" style="width:auto; padding:9px 12px;">
+            <option value="standard">Hydrogen (Balanced)</option>
+            <option value="fast">Flash-Lite (Fastest)</option>
+            <option value="deep">Carbon (Deep Reasoning)</option>
+          </select>
+          <button class="btn primary" id="solveSubmitBtn" onclick="runOmniSolve()">Ask Kairo →</button>
+        </div>
+
+        <div class="snap-preview" id="snapPreview">
+          <img id="snapPreviewImg" alt="Compressed homework preview" />
+          <div class="snap-meta">
+            <span id="snapSizeInfo">Compressed JPEG ready</span>
+            <button class="btn danger" style="padding:4px 10px;font-size:0.75rem;" onclick="clearSnapImage()">Remove</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="solveError"></div>
+
+      <div class="card" id="solveResultCard" style="display:none;">
+        <div class="card-title">
+          <span id="solveResultHeader">Kairo Response</span>
+          <div class="row">
+            <button class="btn" style="padding:6px 10px;font-size:0.78rem;" onclick="speakText(lastResponseText)">🔊 Read</button>
+            <button class="btn" style="padding:6px 10px;font-size:0.78rem;" onclick="saveToMistakeVault()">📌 Vault</button>
+          </div>
+        </div>
+
+        <div id="stepRevealContainer"></div>
+        <div id="revealControls" class="row" style="margin-top:10px;display:none;">
+          <button class="btn primary" onclick="revealNextStep()">👀 Reveal Next Step</button>
+          <button class="btn" onclick="revealAllSteps()">Show All Steps</button>
+        </div>
+
+        <!-- Multi-Turn Follow-up -->
+        <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border-soft);">
+          <div class="muted" style="margin-bottom:6px;">Follow up on this exact problem (multi-turn memory active):</div>
+          <div class="row">
+            <input type="text" id="followUpInput" placeholder="e.g., Why did you divide by 3 in Step 2?" style="flex:1;" />
+            <button class="btn cyan" onclick="sendFollowUp()">Ask Follow-Up</button>
+          </div>
+        </div>
+
+        <!-- Proof of Work Verification -->
+        <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border-soft);">
+          <div style="font-weight:700;color:var(--gold-bright);margin-bottom:6px;">🏅 Proof-of-Work Check (+30 Honor XP)</div>
+          <div class="row">
+            <input type="text" id="explainBackInput" placeholder="Explain in your own words how you got the answer..." style="flex:1;" />
+            <button class="btn primary" onclick="verifyUnderstanding()">Verify</button>
+          </div>
+          <div id="verifyFeedback" style="margin-top:8px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: AI TEACHER ("TEACH ME THIS") -->
+    <section id="tab-learn" class="tab">
+      <div class="card gold">
+        <div class="card-title">🎓 "Teach Me This" — 3-Stage AI Teacher</div>
+        <p class="muted" style="margin-top:0;">Pick any topic or subject. Kairo teaches it at your exact grade level using your favorite interests.</p>
+        <div class="grid-2">
+          <div>
+            <label class="muted">Subject</label>
+            <select id="subjectSelect"></select>
+          </div>
+          <div>
+            <label class="muted">Specific Topic</label>
+            <input type="text" id="teachTopicInput" placeholder="e.g., Fractions, Quadratic Formula, Photosynthesis..." />
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <button class="btn primary" onclick="runTeachStage(1)">1️⃣ Mini-Lesson</button>
+          <button class="btn cyan" onclick="runTeachStage(2)">2️⃣ Worked Example</button>
+          <button class="btn" onclick="runTeachStage(3)">3️⃣ Your Turn (+40 XP)</button>
+        </div>
+      </div>
+
+      <div class="card" id="teachOutputCard" style="display:none;">
+        <div class="card-title">
+          <span id="teachStageTitle">Mini-Lesson</span>
+          <button class="btn" style="padding:6px 10px;font-size:0.78rem;" onclick="speakText(document.getElementById('teachOutput').innerText)">🔊 Read Aloud</button>
+        </div>
+        <div id="teachOutput" class="output-box" style="margin-top:0;"></div>
+        <div id="teachPracticeBox" style="display:none;margin-top:12px;">
+          <div class="row">
+            <input type="text" id="teachAttemptInput" placeholder="Type your answer to Kairo's practice problem..." style="flex:1;" />
+            <button class="btn primary" onclick="submitTeachAttempt()">Check My Answer</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: STUDY, FLASHCARDS, PODCAST & FOCUS RING -->
+    <section id="tab-study" class="tab">
+      <div class="grid-2">
+        <div class="card gold">
+          <div class="card-title">🃏 AI Flashcards</div>
+          <input type="text" id="fcTopicInput" placeholder="Topic or paste notes for flashcards..." />
+          <div class="row" style="margin-top:10px;">
+            <button class="btn primary" onclick="generateFlashcards()">Generate 5 Cards</button>
+            <button class="btn" onclick="startCommutePodcast()">🎧 Commute Audio</button>
+          </div>
+          <div id="flashcardArea" style="margin-top:12px;">
+            <div class="flashcard" onclick="flipCard()">
+              <div class="flashcard-label" id="fcLabel">Tap Generate to Start</div>
+              <div class="flashcard-text" id="fcText">Create flashcards on any K–PhD topic powered by Gemini Flash-Lite.</div>
+            </div>
+            <div class="row" style="justify-content:center;margin-top:10px;">
+              <button class="btn" onclick="prevCard()">← Prev</button>
+              <button class="btn primary" onclick="nextCard()">Next → (+10 XP)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">⏱️ Focus Ring & Mistake Vault</div>
+          <div style="text-align:center;padding:10px 0;">
+            <div id="timerDisplay" style="font-size:2.4rem;font-weight:800;color:var(--gold-bright);">25:00</div>
+            <div class="row" style="justify-content:center;margin-top:8px;">
+              <button class="btn primary" onclick="toggleTimer()">Start / Pause</button>
+              <button class="btn" onclick="resetTimer()">Reset</button>
+            </div>
+          </div>
+          <hr style="border:0;border-top:1px solid var(--border-soft);margin:14px 0;" />
+          <div class="card-title" style="margin-bottom:6px;">📌 Mistake Vault (1d / 3d / 7d Spaced Review)</div>
+          <div id="vaultList" class="muted">No saved items yet. Tap 📌 Vault on any problem to schedule spaced review.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: WRITE STUDIO (STUDIO MODE) -->
+    <section id="tab-write" class="tab">
+      <div class="card gold">
+        <div class="card-title">✍️ Academic Essay & Clarity Studio</div>
+        <div class="grid-2">
+          <select id="essayType">
+            <option>Argumentative Essay</option>
+            <option>Analytical Essay</option>
+            <option>Research Paper</option>
+            <option>Compare & Contrast</option>
+            <option>Lab Report</option>
+            <option>Personal Statement</option>
+          </select>
+          <select id="citationStyle">
+            <option>MLA</option>
+            <option>APA</option>
+            <option>Chicago</option>
+            <option>None</option>
+          </select>
+        </div>
+        <textarea id="essayPrompt" rows="4" style="margin-top:10px;" placeholder="Enter your essay prompt, thesis, or paste your draft to polish in HUMAN mode..."></textarea>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn primary" onclick="runEssayStudio('essay')">Generate Blueprint / Essay</button>
+          <button class="btn cyan" onclick="runEssayStudio('human')">✨ HUMAN Voice & Clarity Edit</button>
+        </div>
+        <div id="essayOutput" class="output-box" style="display:none;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: HUB, PROFILES, API SETUP, PARENT BRIEFING & SUPABASE -->
+    <section id="tab-hub" class="tab">
+      <div class="card gold">
+        <div class="card-title">👨‍👩‍👧‍👦 Learner Profiles (Auto Kid Mode vs. Studio Mode)</div>
+        <div class="profile-grid" id="profileGrid"></div>
+        <div class="grid-2" style="margin-top:12px;">
+          <input type="text" id="newProfName" placeholder="New learner name" />
+          <select id="newProfGrade">
+            <option value="K-2">Grades K-2 (Kid Mode)</option>
+            <option value="3-5">Grades 3-5 (Kid Mode)</option>
+            <option value="6-8">Grades 6-8 (Studio Mode)</option>
+            <option value="9-12">Grades 9-12 / AP (Studio Mode)</option>
+            <option value="College">College / Undergrad</option>
+            <option value="Grad/PhD">Grad / PhD / Adult</option>
+          </select>
+        </div>
+        <input type="text" id="newProfInterests" style="margin-top:8px;" placeholder="Favorite interests (e.g., Basketball, Minecraft, Music, Cooking)" />
+        <button class="btn primary" style="margin-top:10px;" onclick="addProfile()">+ Add Learner Profile</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔌 Live Gemini API Connection (Zero Demo Mode)</div>
+        <div class="grid-2">
+          <select id="connMode" onchange="saveConnectionSettings()">
+            <option value="direct">Direct Google AI Studio Key [GitHub Pages]</option>
+            <option value="proxy">Vercel Backend Proxy (/api/gemini)</option>
+          </select>
+          <input type="password" id="directApiKey" placeholder="Paste Gemini API Key (Direct mode only)" onchange="saveConnectionSettings()" />
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn cyan" onclick="testGeminiConnection()">🔌 Test Live Connection</button>
+          <span class="muted" id="connTestResult">Ready</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">🛡️ 30-Second Parent Briefing & Integrity</div>
+          <p class="muted" style="margin-top:0;">Generates a plain-English summary of what the learner practiced and exports Proof-of-Work receipts.</p>
+          <div class="row">
+            <button class="btn primary" onclick="generateParentBriefing()">📋 Generate Parent Briefing</button>
+            <button class="btn" onclick="exportProofOfWork()">📄 Export Proof-of-Work</button>
+          </div>
+          <div id="parentBriefOutput" class="output-box" style="display:none;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">☁️ Supabase Cloud Sync (Optional)</div>
+          <input type="text" id="sbUrl" placeholder="https://your-project.supabase.co" onchange="saveSupabaseConfig()" />
+          <input type="password" id="sbKey" placeholder="Supabase Anon Key" style="margin-top:8px;" onchange="saveSupabaseConfig()" />
+          <div class="row" style="margin-top:10px;">
+            <button class="btn" onclick="syncSupabase('push')">⬆️ Push to Cloud</button>
+            <button class="btn" onclick="syncSupabase('pull')">⬇️ Pull from Cloud</button>
+          </div>
+          <div class="muted" id="sbStatus" style="margin-top:6px;">Syncs profiles, XP, and Mistake Vault across devices.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="mobile-dock" aria-label="Mobile Navigation">
+    <button class="nav-btn active" data-tab="solve" onclick="switchTab('solve')"><span class="ico">📷</span>Solve</button>
+    <button class="nav-btn" data-tab="learn" onclick="switchTab('learn')"><span class="ico">🎓</span>Teach</button>
+    <button class="nav-btn" data-tab="study" onclick="switchTab('study')"><span class="ico">🃏</span>Study</button>
+    <button class="nav-btn studio-only" data-tab="write" onclick="switchTab('write')"><span class="ico">✍️</span>Write</button>
+    <button class="nav-btn" data-tab="hub" onclick="switchTab('hub')"><span class="ico">👤</span>Hub</button>
+  </nav>
+
+  <!-- Parent PIN Modal -->
+  <div class="modal-backdrop" id="pinModal">
+    <div class="modal">
+      <div class="card-title">🔒 Parent PIN Required</div>
+      <p class="muted">Enter Parent PIN to switch to God Mode (default: <strong>1234</strong>).</p>
+      <input type="password" id="pinInput" inputmode="numeric" maxlength="6" placeholder="1234" />
+      <div class="row" style="margin-top:12px;justify-content:flex-end;">
+        <button class="btn" onclick="closePinModal()">Cancel</button>
+        <button class="btn primary" onclick="confirmPin()">Unlock God Mode</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUBJECTS_BY_GRADE = {
+      'K-2': ['Early Reading & Phonics', 'Counting & Addition', 'Basic Science', 'Shapes & Patterns', 'Storytelling'],
+      '3-5': ['Fractions & Decimals', 'Multiplication & Division', 'Reading Comprehension', 'Earth & Life Science', 'US History Basics'],
+      '6-8': ['Pre-Algebra', 'Algebra I', 'Life & Physical Science', 'World History', 'English & Grammar', 'Civics'],
+      '9-12': ['Algebra II', 'Geometry', 'Pre-Calculus', 'AP Calculus AB/BC', 'AP Physics', 'AP Chemistry', 'AP Biology', 'AP US History', 'AP English Lit'],
+      'College': ['Calculus I-III', 'Linear Algebra', 'Organic Chemistry', 'Macroeconomics', 'Computer Science', 'Statistics', 'Psychology'],
+      'Grad/PhD': ['Advanced Statistics', 'Machine Learning', 'Constitutional Law', 'Molecular Biology', 'Econometrics', 'Research Methodology']
+    };
+
+    const OMNI_META = {
+      solve: { title: '⚡ Snap & Solve (Math Self-Check On)', desc: 'Snap homework or type any question. Steps unlock one at a time so you learn.' },
+      check: { title: '✅ CHECK — Grade My Completed Work', desc: 'Snap a photo of finished homework. Kairo pinpoints exact mistake steps and explains the fix.' },
+      notes: { title: '📝 NOTES — Distill & Outline', desc: 'Snap a textbook page or paste notes to build clean Cornell notes and definitions.' },
+      plan: { title: '📅 PLAN — Study Roadmap', desc: 'Enter your test date or project deadline to get a day-by-day checklist.' },
+      beyond: { title: '🌍 BEYOND — Real-World Bridge', desc: 'Discover why this topic matters in real life, careers, and your favorite interests.' },
+      human: { title: '✨ HUMAN — Voice & Clarity Editor', desc: 'Paste your draft to remove robotic phrasing and sharpen your authentic voice.' }
+    };
+
+    const defaultState = {
+      profiles: [
+        { id: 'p1', name: 'Maya', grade: '3-5', interests: ['Animals', 'Art', 'Minecraft'], xp: 120, honorMode: true },
+        { id: 'p2', name: 'Alex', grade: '9-12', interests: ['Basketball', 'Music', 'Tech'], xp: 340, honorMode: true }
+      ],
+      activeProfileId: 'p2',
+      parentPin: '1234',
+      connMode: 'direct',
+      directApiKey: '',
+      sbUrl: '',
+      sbKey: '',
+      vault: [],
+      proofLogs: []
+    };
+
+    let state = loadState();
+    let currentOmni = 'solve';
+    let compressedBase64 = '';
+    let chatHistory = [];
+    let currentSteps = [];
+    let revealedCount = 0;
+    let lastResponseText = '';
+    let flashcards = [];
+    let fcIndex = 0;
+    let fcFlipped = false;
+    let timerSeconds = 1500;
+    let timerInterval = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem('kairo_v2_state');
+        return raw ? { ...defaultState, ...JSON.parse(raw) } : structuredClone(defaultState);
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+    function saveState() { localStorage.setItem('kairo_v2_state', JSON.stringify(state)); }
+    function getActiveProfile() {
+      return state.profiles.find(p => p.id === state.activeProfileId) || state.profiles[0];
+    }
+    function isKidProfile(p) { return p.grade === 'K-2' || p.grade === '3-5'; }
+
+    function init() {
+      document.getElementById('connMode').value = state.connMode;
+      document.getElementById('directApiKey').value = state.directApiKey || '';
+      document.getElementById('sbUrl').value = state.sbUrl || '';
+      document.getElementById('sbKey').value = state.sbKey || '';
+      renderProfileUI();
+      renderVault();
+      updateApiBadge();
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    }
+
+    function renderProfileUI() {
+      const p = getActiveProfile();
+      const kid = isKidProfile(p);
+      document.body.classList.toggle('kid-mode', kid);
+      document.getElementById('activeProfileLabel').textContent = `${p.name} • ${p.grade}${kid ? ' (Kid Mode)' : ''}`;
+      document.getElementById('xpBadge').textContent = `${p.xp} XP`;
+
+      const btn = document.getElementById('modeToggleBtn');
+      if (p.honorMode) {
+        btn.className = 'badge honor';
+        btn.textContent = '🛡️ Honor';
+      } else {
+        btn.className = 'badge god';
+        btn.textContent = '⚡ God Mode';
+      }
+
+      // Populate subjects
+      const sel = document.getElementById('subjectSelect');
+      const list = SUBJECTS_BY_GRADE[p.grade] || SUBJECTS_BY_GRADE['9-12'];
+      sel.innerHTML = list.map(s => `<option value="${s}">${s}</option>`).join('') + '<option value="Custom / Any Subject">Custom / Any Subject</option>';
+
+      // Render Hub profile cards
+      const grid = document.getElementById('profileGrid');
+      grid.innerHTML = state.profiles.map(pr => `
+        <div class="profile-card ${pr.id === p.id ? 'active' : ''}" onclick="selectProfile('${pr.id}')">
+          <div style="font-size:1.5rem;">${isKidProfile(pr) ? '🌟' : '🎓'}</div>
+          <div style="font-weight:700;margin-top:4px;">${pr.name}</div>
+          <div class="muted">${pr.grade} • ${pr.xp} XP</div>
+          <div style="margin-top:6px;">${(pr.interests || []).slice(0,2).map(i => `<span class="tag-chip">${i}</span>`).join('')}</div>
+        </div>
+      `).join('');
+    }
+
+    function selectProfile(id) {
+      state.activeProfileId = id;
+      chatHistory = [];
+      saveState();
+      renderProfileUI();
+    }
+
+    function addProfile() {
+      const name = document.getElementById('newProfName').value.trim();
+      const grade = document.getElementById('newProfGrade').value;
+      const interests = document.getElementById('newProfInterests').value.split(',').map(s => s.trim()).filter(Boolean);
+      if (!name) return alert('Enter a learner name.');
+      const id = 'p_' + Date.now();
+      state.profiles.push({ id, name, grade, interests, xp: 0, honorMode: true });
+      state.activeProfileId = id;
+      document.getElementById('newProfName').value = '';
+      document.getElementById('newProfInterests').value = '';
+      saveState();
+      renderProfileUI();
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      const target = document.getElementById('tab-' + tabId);
+      if (target) target.classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+    }
+
+    function setOmniMode(mode) {
+      currentOmni = mode;
+      document.querySelectorAll('#omniBar .pill').forEach(p => p.classList.toggle('active', p.dataset.omni === mode));
+      const meta = OMNI_META[mode] || OMNI_META.solve;
+      document.getElementById('omniTitle').textContent = meta.title;
+      document.getElementById('omniDesc').textContent = meta.desc;
+    }
+
+    function handleModeToggle() {
+      const p = getActiveProfile();
+      if (p.honorMode) {
+        document.getElementById('pinModal').classList.add('open');
+        document.getElementById('pinInput').value = '';
+        document.getElementById('pinInput').focus();
+      } else {
+        p.honorMode = true;
+        saveState();
+        renderProfileUI();
+      }
+    }
+    function closePinModal() { document.getElementById('pinModal').classList.remove('open'); }
+    function confirmPin() {
+      const val = document.getElementById('pinInput').value.trim();
+      if (val === state.parentPin) {
+        getActiveProfile().honorMode = false;
+        saveState();
+        renderProfileUI();
+        closePinModal();
+      } else {
+        alert('Incorrect PIN (default is 1234).');
+      }
+    }
+
+    // Automatic Canvas JPEG Compression (1280px max, 0.75 quality)
+    function handleImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const origKB = Math.round(file.size / 1024);
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 1280;
+          let w = img.width, h = img.height;
+          if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          compressedBase64 = canvas.toDataURL('image/jpeg', 0.75);
+          const compKB = Math.round((compressedBase64.length * 3) / 4 / 1024);
+          document.getElementById('snapPreviewImg').src = compressedBase64;
+          document.getElementById('snapSizeInfo').textContent = `Compressed: ${origKB} KB → ${compKB} KB (${w}×${h})`;
+          document.getElementById('snapPreview').style.display = 'block';
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    function clearSnapImage() {
+      compressedBase64 = '';
+      document.getElementById('snapFileInput').value = '';
+      document.getElementById('snapPreview').style.display = 'none';
+    }
+
+    // Core Live Gemini Caller (Zero Demo Fallback)
+    async function callGemini(payload) {
+      const p = getActiveProfile();
+      const body = {
+        ...payload,
+        honorMode: p.honorMode,
+        gradeLevel: p.grade,
+        interests: p.interests,
+        isKidMode: isKidProfile(p),
+        mathSelfCheck: true
+      };
+
+      if (state.connMode === 'direct') {
+        if (!state.directApiKey) throw new Error('Direct mode selected, but no Gemini API Key is saved in Hub.');
+        const modelMap = { fast: 'gemini-3.5-flash-lite', standard: 'gemini-4-hydrogen', deep: 'gemini-4-carbon' };
+        const model = modelMap[body.tier || 'standard'] || 'gemini-4-hydrogen';
+        const parts = [];
+        if (body.imageBase64) {
+          parts.push({ inlineData: { mimeType: 'image/jpeg', data: body.imageBase64.replace(/^data:image\/\w+;base64,/, '') } });
+        }
+        parts.push({ text: `[${(body.omniMode || 'solve').toUpperCase()} | Grade: ${body.gradeLevel} | ${body.honorMode ? 'HONOR MODE (Socratic hints only)' : 'GOD MODE (Full steps)'}] ${body.prompt}` });
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': state.directApiKey },
+          body: JSON.stringify({ contents: [{ role: 'user', parts }] })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+        const text = data.candidates?.[0]?.content?.parts?.map(pt => pt.text).join('\n') || '';
+        return { text, modelUsed: model };
+      }
+
+      const res = await fetch('/api/gemini', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status} from /api/gemini`);
+      return data;
+    }
+
+    async function runOmniSolve() {
+      const prompt = document.getElementById('solveInput').value.trim();
+      if (!prompt && !compressedBase64) return alert('Type a question or snap a photo first.');
+      const btn = document.getElementById('solveSubmitBtn');
+      const errDiv = document.getElementById('solveError');
+      errDiv.innerHTML = '';
+      btn.disabled = true; btn.textContent = 'Thinking...';
+
+      try {
+        chatHistory = [];
+        const data = await callGemini({
+          prompt: prompt || 'Please examine this image and help me with it.',
+          imageBase64: compressedBase64,
+          tier: document.getElementById('tierSelect')?.value || 'standard',
+          omniMode: currentOmni,
+          subject: document.getElementById('subjectSelect')?.value || 'General Studies'
+        });
+
+        lastResponseText = data.text;
+        chatHistory.push({ role: 'user', text: prompt || '[Uploaded Image]' }, { role: 'model', text: data.text });
+        displayStepReveal(data.text, `${currentOmni.toUpperCase()} • ${data.modelUsed}`);
+        addXP(getActiveProfile().honorMode ? 20 : 10);
+        if (isKidProfile(getActiveProfile())) speakText(data.text);
+      } catch (err) {
+        errDiv.innerHTML = `
+          <div class="error-card">
+            <strong>Gemini Connection Error:</strong> ${escapeHtml(err.message)}<br/>
+            <button class="btn" style="margin-top:8px;" onclick="switchTab('hub')">Open Hub → Gemini Setup</button>
+          </div>`;
+      } finally {
+        btn.disabled = false; btn.textContent = 'Ask Kairo →';
+      }
+    }
+
+    function displayStepReveal(text, header) {
+      document.getElementById('solveResultCard').style.display = 'block';
+      document.getElementById('solveResultHeader').textContent = header;
+      const chunks = text.split(/\n(?=(?:Step\s+\d+|#{1,3}\s+|\d+\.\s+))/i).filter(Boolean);
+      currentSteps = chunks.length > 1 ? chunks : [text];
+      revealedCount = 1;
+      renderRevealedSteps();
+    }
+
+    function renderRevealedSteps() {
+      const box = document.getElementById('stepRevealContainer');
+      box.innerHTML = currentSteps.slice(0, revealedCount).map(s => `<div class="step-card">${formatText(s)}</div>`).join('');
+      const controls = document.getElementById('revealControls');
+      controls.style.display = revealedCount < currentSteps.length ? 'flex' : 'none';
+    }
+    function revealNextStep() { if (revealedCount < currentSteps.length) { revealedCount++; renderRevealedSteps(); } }
+    function revealAllSteps() { revealedCount = currentSteps.length; renderRevealedSteps(); }
+
+    async function sendFollowUp() {
+      const q = document.getElementById('followUpInput').value.trim();
+      if (!q) return;
+      document.getElementById('followUpInput').value = '';
+      try {
+        const data = await callGemini({ prompt: q, history: chatHistory, omniMode: currentOmni, tier: 'standard' });
+        chatHistory.push({ role: 'user', text: q }, { role: 'model', text: data.text });
+        lastResponseText = data.text;
+        currentSteps.push(`**Follow-Up:** ${q}\n\n${data.text}`);
+        revealedCount = currentSteps.length;
+        renderRevealedSteps();
+      } catch (err) {
+        alert('Follow-up failed: ' + err.message);
+      }
+    }
+
+    async function verifyUnderstanding() {
+      const ans = document.getElementById('explainBackInput').value.trim();
+      if (!ans) return;
+      const fb = document.getElementById('verifyFeedback');
+      fb.textContent = 'Checking your explanation...';
+      try {
+        const data = await callGemini({
+          prompt: `Original solution context:\n${lastResponseText.slice(0, 1200)}\n\nStudent explanation:\n${ans}`,
+          omniMode: 'verify',
+          tier: 'fast'
+        });
+        fb.innerHTML = `<div class="step-card">${formatText(data.text)}</div>`;
+        if (data.text.includes('VERIFIED')) {
+          addXP(30);
+          state.proofLogs.unshift({
+            date: new Date().toLocaleString(),
+            learner: getActiveProfile().name,
+            mode: currentOmni.toUpperCase(),
+            explanation: ans,
+            verdict: 'VERIFIED'
+          });
+          saveState();
+        }
+      } catch (err) {
+        fb.textContent = 'Error: ' + err.message;
+      }
+    }
+
+    // 3-Stage AI Teacher
+    async function runTeachStage(stage) {
+      const topic = document.getElementById('teachTopicInput').value.trim();
+      const subject = document.getElementById('subjectSelect').value;
+      if (!topic) return alert('Enter a topic you want Kairo to teach.');
+      const card = document.getElementById('teachOutputCard');
+      const out = document.getElementById('teachOutput');
+      const titles = { 1: '1️⃣ Mini-Lesson', 2: '2️⃣ Worked Example', 3: '3️⃣ Your Turn Practice' };
+      card.style.display = 'block';
+      document.getElementById('teachStageTitle').textContent = titles[stage];
+      out.textContent = 'Kairo Teacher is preparing your lesson...';
+      document.getElementById('teachPracticeBox').style.display = stage === 3 ? 'block' : 'none';
+
+      try {
+        const data = await callGemini({
+          prompt: `Teach me "${topic}" in ${subject}.`,
+          omniMode: 'teach',
+          teachStage: stage,
+          subject,
+          tier: 'standard'
+        });
+        out.innerHTML = formatText(data.text);
+        if (isKidProfile(getActiveProfile())) speakText(data.text);
+      } catch (err) {
+        out.textContent = 'Error: ' + err.message;
+      }
+    }
+
+    async function submitTeachAttempt() {
+      const attempt = document.getElementById('teachAttemptInput').value.trim();
+      const topic = document.getElementById('teachTopicInput').value.trim();
+      if (!attempt) return;
+      const out = document.getElementById('teachOutput');
+      try {
+        const data = await callGemini({
+          prompt: `Topic: ${topic}. Student's practice attempt: "${attempt}". Grade warmly and guide if needed.`,
+          omniMode: 'teach',
+          teachStage: 3,
+          tier: 'standard'
+        });
+        out.innerHTML += `<hr style="border:0;border-top:1px solid var(--border-soft);margin:12px 0;">${formatText(data.text)}`;
+        document.getElementById('teachAttemptInput').value = '';
+        addXP(40);
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    // Flashcards & Commute Audio
+    async function generateFlashcards() {
+      const topic = document.getElementById('fcTopicInput').value.trim();
+      if (!topic) return alert('Enter a topic or notes.');
+      document.getElementById('fcLabel').textContent = 'Generating...';
+      try {
+        const data = await callGemini({
+          prompt: `Create 5 study flashcards for: ${topic}. Return ONLY a raw JSON array [{"q":"...","a":"..."}].`,
+          omniMode: 'flashcards',
+          tier: 'fast'
+        });
+        const clean = data.text.replace(/```json|```/g, '').trim();
+        flashcards = JSON.parse(clean);
+        fcIndex = 0; fcFlipped = false;
+        renderFlashcard();
+      } catch (err) {
+        document.getElementById('fcLabel').textContent = 'Error';
+        document.getElementById('fcText').textContent = err.message;
+      }
+    }
+    function renderFlashcard() {
+      if (!flashcards.length) return;
+      const c = flashcards[fcIndex];
+      document.getElementById('fcLabel').textContent = `${fcFlipped ? 'ANSWER' : 'QUESTION'} (${fcIndex + 1}/${flashcards.length}) • Tap to flip`;
+      document.getElementById('fcText').textContent = fcFlipped ? c.a : c.q;
+    }
+    function flipCard() { if (!flashcards.length) return; fcFlipped = !fcFlipped; renderFlashcard(); }
+    function nextCard() { if (!flashcards.length) return; fcIndex = (fcIndex + 1) % flashcards.length; fcFlipped = false; addXP(10); renderFlashcard(); }
+    function prevCard() { if (!flashcards.length) return; fcIndex = (fcIndex - 1 + flashcards.length) % flashcards.length; fcFlipped = false; renderFlashcard(); }
+
+    function startCommutePodcast() {
+      if (!flashcards.length) return alert('Generate flashcards first to play Commute Audio.');
+      const script = flashcards.map((c, i) => `Card ${i + 1}. Question: ${c.q}. Answer: ${c.a}.`).join(' ');
+      speakText('Welcome to Kairo Commute Audio. ' + script);
+    }
+
+    // Focus Ring Timer
+    function toggleTimer() {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; return; }
+      timerInterval = setInterval(() => {
+        if (timerSeconds <= 0) { clearInterval(timerInterval); timerInterval = null; alert('Focus session complete! +25 XP'); addXP(25); return; }
+        timerSeconds--;
+        const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+        const s = String(timerSeconds % 60).padStart(2, '0');
+        document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+      }, 1000);
+    }
+    function resetTimer() { clearInterval(timerInterval); timerInterval = null; timerSeconds = 1500; document.getElementById('timerDisplay').textContent = '25:00'; }
+
+    // Mistake Vault (Spaced Repetition)
+    function saveToMistakeVault() {
+      if (!lastResponseText) return;
+      state.vault.unshift({
+        id: Date.now(),
+        learner: getActiveProfile().name,
+        snippet: lastResponseText.slice(0, 140) + '...',
+        nextReview: 'Review in 1d • 3d • 7d'
+      });
+      saveState();
+      renderVault();
+      alert('Saved to Mistake Vault!');
+    }
+    function renderVault() {
+      const el = document.getElementById('vaultList');
+      if (!state.vault.length) { el.textContent = 'No saved items yet.'; return; }
+      el.innerHTML = state.vault.slice(0, 6).map(v => `
+        <div class="step-card" style="padding:8px 10px;">
+          <div style="font-size:0.75rem;color:var(--gold-bright);">${v.learner} • ${v.nextReview}</div>
+          <div style="font-size:0.84rem;">${escapeHtml(v.snippet)}</div>
+        </div>`).join('');
+    }
+
+    // Write Studio
+    async function runEssayStudio(mode) {
+      const prompt = document.getElementById('essayPrompt').value.trim();
+      if (!prompt) return alert('Enter a prompt or paste your draft.');
+      const out = document.getElementById('essayOutput');
+      out.style.display = 'block';
+      out.textContent = 'Working on your writing...';
+      try {
+        const fullPrompt = mode === 'human'
+          ? `Polish this draft for clarity and authentic human voice:\n\n${prompt}`
+          : `Essay Type: ${document.getElementById('essayType').value}. Citation: ${document.getElementById('citationStyle').value}. Prompt: ${prompt}`;
+        const data = await callGemini({ prompt: fullPrompt, omniMode: mode, tier: 'standard' });
+        out.innerHTML = formatText(data.text);
+      } catch (err) {
+        out.textContent = 'Error: ' + err.message;
+      }
+    }
+
+    // Parent Briefing & Proof of Work Export
+    async function generateParentBriefing() {
+      const p = getActiveProfile();
+      const out = document.getElementById('parentBriefOutput');
+      out.style.display = 'block';
+      out.textContent = 'Creating 30-second Parent Briefing...';
+      try {
+        const recent = state.proofLogs.slice(0, 5).map(l => `${l.mode}: ${l.explanation}`).join('; ') || 'General homework and practice sessions.';
+        const data = await callGemini({
+          prompt: `Learner: ${p.name} (${p.grade}), Total XP: ${p.xp}, Vault items: ${state.vault.length}. Recent verified work: ${recent}`,
+          omniMode: 'parent_brief',
+          tier: 'fast'
+        });
+        out.innerHTML = formatText(data.text);
+      } catch (err) {
+        out.textContent = 'Error: ' + err.message;
+      }
+    }
+
+    function exportProofOfWork() {
+      const p = getActiveProfile();
+      const lines = [
+        'KAIRO PROOF-OF-WORK INTEGRITY RECEIPT',
+        `Learner: ${p.name} (${p.grade})`,
+        `Total XP: ${p.xp}`,
+        `Generated: ${new Date().toLocaleString()}`,
+        '----------------------------------------',
+        ...state.proofLogs.map(l => `[${l.date}] ${l.mode} (${l.verdict}): ${l.explanation}`)
+      ];
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `kairo-proof-${p.name.toLowerCase()}.txt`;
+      a.click();
+    }
+
+    // Connection & Supabase
+    function saveConnectionSettings() {
+      state.connMode = document.getElementById('connMode').value;
+      state.directApiKey = document.getElementById('directApiKey').value.trim();
+      saveState();
+      updateApiBadge();
+    }
+    function updateApiBadge() {
+      const txt = document.getElementById('apiText');
+      const dot = document.getElementById('apiDot');
+      if (state.connMode === 'direct') {
+        txt.textContent = state.directApiKey ? 'Direct Gemini' : 'Key Needed';
+        dot.className = state.directApiKey ? 'dot' : 'dot warn';
+      } else {
+        txt.textContent = 'Gemini Proxy';
+        dot.className = 'dot';
+      }
+    }
+    async function testGeminiConnection() {
+      const el = document.getElementById('connTestResult');
+      el.textContent = 'Pinging Gemini...';
+      const t0 = performance.now();
+      try {
+        const res = await callGemini({ prompt: 'Reply with only: Kairo Online', omniMode: 'solve', tier: 'fast' });
+        const ms = Math.round(performance.now() - t0);
+        el.textContent = `✅ Connected (${res.modelUsed}, ${ms}ms)`;
+      } catch (err) {
+        el.textContent = `❌ Failed: ${err.message}`;
+      }
+    }
+    function saveSupabaseConfig() {
+      state.sbUrl = document.getElementById('sbUrl').value.trim();
+      state.sbKey = document.getElementById('sbKey').value.trim();
+      saveState();
+    }
+    async function syncSupabase(dir) {
+      const status = document.getElementById('sbStatus');
+      if (!state.sbUrl || !state.sbKey) return (status.textContent = 'Enter Supabase URL and Anon Key first.');
+      status.textContent = dir === 'push' ? 'Pushing to Supabase...' : 'Pulling from Supabase...';
+      try {
+        const endpoint = `${state.sbUrl.replace(/\/$/, '')}/rest/v1/kairo_sync?id=eq.household_main`;
+        const headers = { 'apikey': state.sbKey, 'Authorization': `Bearer ${state.sbKey}`, 'Content-Type': 'application/json' };
+        if (dir === 'push') {
+          const res = await fetch(`${state.sbUrl.replace(/\/$/, '')}/rest/v1/kairo_sync`, {
+            method: 'POST',
+            headers: { ...headers, 'Prefer': 'resolution=merge-duplicates' },
+            body: JSON.stringify({ id: 'household_main', payload: state, updated_at: new Date().toISOString() })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          status.textContent = '✅ Synced to Supabase!';
+        } else {
+          const res = await fetch(endpoint, { headers });
+          const rows = await res.json();
+          if (rows && rows[0]?.payload) {
+            state = { ...defaultState, ...rows[0].payload };
+            saveState(); renderProfileUI(); renderVault();
+            status.textContent = '✅ Pulled latest data from Supabase!';
+          } else {
+            status.textContent = 'No cloud record found yet.';
+          }
+        }
+      } catch (err) {
+        status.textContent = 'Sync error: ' + err.message;
+      }
+    }
+
+    // Voice & Speech Helpers
+    function startVoiceInput(targetId) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return alert('Voice input is not supported in this browser.');
+      const rec = new SR();
+      rec.lang = 'en-US';
+      rec.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        const el = document.getElementById(targetId);
+        el.value = (el.value ? el.value + ' ' : '') + transcript;
+      };
+      rec.start();
+    }
+    function speakText(text) {
+      if (!('speechSynthesis' in window) || !text) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text.replace(/[*#`]/g, ''));
+      u.rate = 1.0;
+      window.speechSynthesis.speak(u);
+    }
+
+    function addXP(pts) {
+      const p = getActiveProfile();
+      p.xp += pts;
+      saveState();
+      document.getElementById('xpBadge').textContent = `${p.xp} XP`;
+    }
+    function escapeHtml(s) { return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+    function formatText(s) {
+      return escapeHtml(s)
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/`([^`]+)`/g, '<code style="background:#1e293b;padding:2px 5px;border-radius:4px;">$1</code>')
+        .replace(/\n/g, '<br/>');
+    }
+
+    init();
+  </script>
+</body>
+</html>
