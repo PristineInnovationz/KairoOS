@@ -1,7 +1,7 @@
 {
-  "name": "Kairo \u2014 K-PhD AI Teacher & Study Studio",
+  "name": "Kairo v4.0 \u2014 K-PhD AI Teacher, Research, Exam & Lab Studio",
   "short_name": "Kairo",
-  "description": "Every breakthrough, guided. K-PhD AI Teacher, Omni Modes, Snap & Solve, and Proof-of-Work Studio.",
+  "description": "Every breakthrough, guided. K-PhD AI Teacher, Research Compiler, Plagiarism Check, PDF Mock Exams, Class Binder, Code/STEM Lab & Voice Quiz.",
   "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",
